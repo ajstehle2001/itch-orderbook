@@ -32,6 +32,9 @@ int main(int argc, char* argv[]) {
     OrderBook book;
     std::uint64_t stock = 0;
     bool found = false;
+    long long updates = 0;
+    long long failed = 0;
+    std::uint64_t lastTime = 0;    // nanoseconds since midnight
     while (readBytes(2)) {
         std::size_t length = readNumber(bytes.data(), 2);
         if (length < 11 || !readBytes(length)
@@ -44,7 +47,12 @@ int main(int argc, char* argv[]) {
             stock = number;    // the directory gives each symbol its number
             found = true;
         } else if (found && number == stock) {
-            applyMessage(book, bytes.data(), length);
+            Result result = applyMessage(book, bytes.data(), length);
+            updates += result == Result::applied;
+            failed += result == Result::failed;
+            if (result == Result::applied) {
+                lastTime = readNumber(bytes.data() + 5, 6);
+            }
         }
     }
     if (!found) {
@@ -52,7 +60,10 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::printf("%s at %s\nSells:\n", argv[1], argv[2]);
+    const int seconds = static_cast<int>(lastTime / 1'000'000'000);
+    std::printf("%s at %s (%lld updates, %lld failed, last at %02d:%02d:%02d)\nSells:\n",
+                argv[1], argv[2], updates, failed,
+                seconds / 3600, seconds / 60 % 60, seconds % 60);
     auto sells = book.topLevels('S', 5);
     std::for_each(sells.rbegin(), sells.rend(), printLevel);
     std::printf("  ---- spread $%.2f ----\n", book.spread() / 10000.0);
