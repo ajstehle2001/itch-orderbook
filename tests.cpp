@@ -88,6 +88,12 @@ void testDuplicateId() {
     check(book.quantityOf(1) == 300, "duplicate id is rejected");
 }
 
+void testLargeId() {
+    OrderBook book;
+    book.add({5000000000, 'B', 10050, 200});
+    check(book.quantityOf(5000000000) == 200, "ids over 2.1 billion work");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -98,6 +104,7 @@ int main() {
     testCancelMiddle();
     testNegativeQuantity();
     testDuplicateId();
+    testLargeId();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;

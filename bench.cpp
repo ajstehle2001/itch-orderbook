@@ -14,9 +14,9 @@ void run(int count) {
     auto start = Clock::now();
     for (int i = 0; i < count; ++i) {
         if (i % 2 == 0) {
-            book.add({i, 'B', 9000 + i % 500, 100});
+            book.add({OrderId(i), 'B', 9000 + i % 500, 100});
         } else {
-            book.add({i, 'S', 10000 + i % 500, 100});
+            book.add({OrderId(i), 'S', 10000 + i % 500, 100});
         }
     }
     double addMs = msSince(start);

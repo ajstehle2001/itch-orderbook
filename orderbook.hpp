@@ -1,14 +1,17 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <iostream>
 #include <iterator>
 #include <list>
 #include <map>
 #include <unordered_map>
 
+using OrderId = std::uint64_t;    // Nasdaq ids are 8 bytes
+
 struct Order {
-    int id;          // lower id = arrived earlier
+    OrderId id;      // lower id = arrived earlier
     char side;       // 'B' = buy, 'S' = sell
     int priceCents;
     int quantity;
@@ -29,7 +32,7 @@ public:
         match();
     }
 
-    bool cancel(int id) {
+    bool cancel(OrderId id) {
         auto found = index.find(id);
         if (found == index.end()) {
             return false;    // unknown, filled, or already cancelled
@@ -39,7 +42,7 @@ public:
     }
 
     // Shares still open for an order, or 0 if it's filled or cancelled.
-    int quantityOf(int id) const {
+    int quantityOf(OrderId id) const {
         auto found = index.find(id);
         return found == index.end() ? 0 : found->second->quantity;
     }
@@ -63,7 +66,7 @@ private:
     using Levels = std::map<int, Line>;    // price -> line
     Levels buys;
     Levels sells;
-    std::unordered_map<int, Line::iterator> index;    // id -> where it is
+    std::unordered_map<OrderId, Line::iterator> index;    // id -> where it is
 
     Levels& sideOf(const Order& order) {
         return order.side == 'B' ? buys : sells;
