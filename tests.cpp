@@ -189,6 +189,18 @@ void testApplyMessages() {
           "other message types are ignored");
 }
 
+void testBestPrices() {
+    OrderBook book;
+    check(book.bestBuy() == 0 && book.bestSell() == 0,
+          "empty book has no best prices");
+    book.insert({1, 'B', 10050, 100});
+    book.insert({2, 'B', 10075, 100});
+    book.insert({3, 'S', 10100, 100});
+    book.insert({4, 'S', 10090, 100});
+    check(book.bestBuy() == 10075 && book.bestSell() == 10090,
+          "finds the best buy and sell");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -204,6 +216,7 @@ int main() {
     testDecodeBadMessages();
     testFeedMode();
     testApplyMessages();
+    testBestPrices();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;

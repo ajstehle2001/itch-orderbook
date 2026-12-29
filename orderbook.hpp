@@ -80,6 +80,16 @@ public:
         return found == index.end() ? 0 : found->second->quantity;
     }
 
+    // Highest buy price in cents, or 0 if there are no buyers.
+    int bestBuy() const {
+        return buys.empty() ? 0 : buys.rbegin()->first;
+    }
+
+    // Lowest sell price in cents, or 0 if there are no sellers.
+    int bestSell() const {
+        return sells.empty() ? 0 : sells.begin()->first;
+    }
+
     // Prints open orders, highest price first.
     void print() const {
         for (const Levels* side : {&sells, &buys}) {

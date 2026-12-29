@@ -12,6 +12,8 @@ int main() {
     std::array<long long, 256> typeCounts{};
     std::array<long long, 3> resultCounts{};
     long long messages = 0;
+    long long crossed = 0;    // best buy above best sell
+    long long locked = 0;     // best buy equal to best sell
 
     std::vector<unsigned char> bytes(65536);
     auto readBytes = [&bytes](std::size_t count) {
@@ -34,6 +36,19 @@ int main() {
         Result result = applyMessage(book, bytes.data(), length);
         ++resultCounts[static_cast<int>(result)];
 
+        if (result == Result::applied) {
+            int buy = book.bestBuy();
+            int sell = book.bestSell();
+            if (buy > 0 && sell > 0 && buy >= sell) {
+                ++(buy > sell ? crossed : locked);
+                if (crossed + locked <= 5) {
+                    std::cout << "Overlap: message " << messages << ", stock "
+                              << readNumber(bytes.data() + 1, 2) << ", buy "
+                              << buy << ", sell " << sell << "\n";
+                }
+            }
+        }
+
         if (result == Result::failed
             && resultCounts[static_cast<int>(Result::failed)] <= 5) {
             std::cout << "Failed: message " << messages << ", type "
@@ -47,6 +62,8 @@ int main() {
               << "Applied:  " << resultCounts[0] << "\n"
               << "Ignored:  " << resultCounts[1] << "\n"
               << "Failed:   " << resultCounts[2] << "\n"
+              << "Crossed:  " << crossed << "\n"
+              << "Locked:   " << locked << "\n"
               << "Seconds:  " << seconds.count() << "\n"
               << "By type:\n";
     for (int type = 0; type < 256; ++type) {
