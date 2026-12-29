@@ -17,6 +17,12 @@ struct Order {
 class OrderBook {
 public:
     void add(const Order& order) {
+        if (order.quantity <= 0) {
+            return;    // nothing to buy or sell
+        }
+        if (index.contains(order.id)) {
+            return;    // this id is already in the book
+        }
         Line& line = sideOf(order)[order.priceCents];
         line.push_back(order);    // back of the line
         index[order.id] = std::prev(line.end());

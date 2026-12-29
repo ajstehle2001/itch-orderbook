@@ -74,6 +74,20 @@ void testCancelMiddle() {
           "cancelling mid-line keeps the others");
 }
 
+void testNegativeQuantity() {
+    OrderBook book;
+    book.add({1, 'S', 10090, 300});
+    book.add({2, 'B', 10090, -100});
+    check(book.quantityOf(1) == 300, "negative quantity is rejected");
+}
+
+void testDuplicateId() {
+    OrderBook book;
+    book.add({1, 'S', 10090, 300});
+    book.add({1, 'S', 10095, 50});
+    check(book.quantityOf(1) == 300, "duplicate id is rejected");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -82,6 +96,8 @@ int main() {
     testCancel();
     testCancelFilled();
     testCancelMiddle();
+    testNegativeQuantity();
+    testDuplicateId();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;
