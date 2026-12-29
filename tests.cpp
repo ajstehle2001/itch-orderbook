@@ -33,7 +33,16 @@ void testTimePriority() {
     addOrder(orders, {2, 'B', 10075, 100});
     addOrder(orders, {3, 'S', 10075, 100});
     check(orders[0].quantity == 0 && orders[1].quantity == 100,
-          "earlier order trades first");
+          "earlier buyer trades first");
+}
+
+void testSellPriority() {
+    std::vector<Order> orders;
+    addOrder(orders, {1, 'S', 10075, 100});
+    addOrder(orders, {2, 'S', 10075, 100});
+    addOrder(orders, {3, 'B', 10075, 100});
+    check(orders[0].quantity == 0 && orders[1].quantity == 100,
+          "earlier seller trades first");
 }
 
 void testCancel() {
@@ -50,6 +59,7 @@ int main() {
     testPartialFill();
     testNoTrade();
     testTimePriority();
+    testSellPriority();
     testCancel();
 
     std::cout << failures << " failed\n";
