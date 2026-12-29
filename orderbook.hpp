@@ -54,6 +54,17 @@ public:
         return true;
     }
 
+    // Feed mode: swaps an order for a new one on the same side.
+    bool replace(OrderId oldId, OrderId newId, int shares, int priceCents) {
+        auto found = index.find(oldId);
+        if (found == index.end() || shares <= 0 || index.contains(newId)) {
+            return false;
+        }
+        char side = found->second->side;
+        remove(found->second);
+        return insert({newId, side, priceCents, shares});
+    }
+
     bool cancel(OrderId id) {
         auto found = index.find(id);
         if (found == index.end()) {

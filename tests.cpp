@@ -141,6 +141,54 @@ void testFeedMode() {
     check(!book.cancel(1), "order is gone once reduced to zero");
 }
 
+struct Field {
+    std::uint64_t value;
+    int size;
+};
+
+// Builds a message: type, 10 empty header bytes, then each field.
+std::vector<unsigned char> makeMessage(char type,
+                                       const std::vector<Field>& fields) {
+    std::vector<unsigned char> bytes(11, 0);
+    bytes[0] = static_cast<unsigned char>(type);
+    for (const Field& field : fields) {
+        for (int i = field.size - 1; i >= 0; --i) {
+            bytes.push_back((field.value >> (8 * i)) & 255);
+        }
+    }
+    return bytes;
+}
+
+void testApplyMessages() {
+    OrderBook book;
+    auto apply = [&book](const std::vector<unsigned char>& bytes) {
+        return applyMessage(book, bytes.data(), bytes.size());
+    };
+
+    apply(sampleAddOrder());    // order 42: buy 200 at 10050
+    apply(makeMessage('E', {{42, 8}, {50, 4}, {0, 8}}));
+    check(book.quantityOf(42) == 150, "trade message removes shares");
+
+    apply(makeMessage('X', {{42, 8}, {30, 4}}));
+    check(book.quantityOf(42) == 120, "cancel message removes shares");
+
+    apply(makeMessage('U', {{42, 8}, {43, 8}, {500, 4}, {1006000, 4}}));
+    check(book.quantityOf(42) == 0 && book.quantityOf(43) == 500,
+          "replace message swaps the order");
+    book.add({50, 'S', 10060, 100});
+    check(book.quantityOf(43) == 400, "replaced order keeps its side");
+
+    apply(makeMessage('D', {{43, 8}}));
+    check(book.quantityOf(43) == 0, "delete message removes the order");
+
+    check(apply(makeMessage('D', {{99, 8}})) == Result::failed,
+          "unknown order is reported");
+    check(apply(makeMessage('E', {{42, 8}})) == Result::failed,
+          "cut-off trade message is reported");
+    check(apply(makeMessage('S', {{1, 1}})) == Result::ignored,
+          "other message types are ignored");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -155,6 +203,7 @@ int main() {
     testDecodeAddOrder();
     testDecodeBadMessages();
     testFeedMode();
+    testApplyMessages();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;
