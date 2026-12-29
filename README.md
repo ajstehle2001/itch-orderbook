@@ -1,5 +1,7 @@
 # ITCH Order Book
 
+[![Tests](https://github.com/ajstehle2001/itch-orderbook/actions/workflows/tests.yml/badge.svg)](https://github.com/ajstehle2001/itch-orderbook/actions/workflows/tests.yml)
+
 A C++20 limit order book that rebuilds a full trading day from Nasdaq's
 raw ITCH 5.0 message feed. It also works as a small matching engine with
 price-time priority.
