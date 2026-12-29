@@ -13,7 +13,7 @@ using OrderId = std::uint64_t;    // Nasdaq ids are 8 bytes
 struct Order {
     OrderId id;      // lower id = arrived earlier
     char side;       // 'B' = buy, 'S' = sell
-    int priceCents;
+    int price;       // in 1/10,000ths of a dollar
     int quantity;
 };
 
@@ -34,7 +34,7 @@ public:
         if (index.contains(order.id)) {
             return false;    // this id is already in the book
         }
-        Line& line = sideOf(order)[order.priceCents];
+        Line& line = sideOf(order)[order.price];
         line.push_back(order);    // back of the line
         index[order.id] = std::prev(line.end());
         return true;
@@ -55,14 +55,14 @@ public:
     }
 
     // Feed mode: swaps an order for a new one on the same side.
-    bool replace(OrderId oldId, OrderId newId, int shares, int priceCents) {
+    bool replace(OrderId oldId, OrderId newId, int shares, int price) {
         auto found = index.find(oldId);
         if (found == index.end() || shares <= 0 || index.contains(newId)) {
             return false;
         }
         char side = found->second->side;
         remove(found->second);
-        return insert({newId, side, priceCents, shares});
+        return insert({newId, side, price, shares});
     }
 
     bool cancel(OrderId id) {
@@ -80,12 +80,12 @@ public:
         return found == index.end() ? 0 : found->second->quantity;
     }
 
-    // Highest buy price in cents, or 0 if there are no buyers.
+    // Highest buy price, or 0 if there are no buyers.
     int bestBuy() const {
         return buys.empty() ? 0 : buys.rbegin()->first;
     }
 
-    // Lowest sell price in cents, or 0 if there are no sellers.
+    // Lowest sell price, or 0 if there are no sellers.
     int bestSell() const {
         return sells.empty() ? 0 : sells.begin()->first;
     }
@@ -119,18 +119,18 @@ private:
         while (!buys.empty() && !sells.empty()) {
             auto buy = std::prev(buys.end())->second.begin();
             auto sell = sells.begin()->second.begin();
-            if (buy->priceCents < sell->priceCents) {
+            if (buy->price < sell->price) {
                 break;    // no more trades possible
             }
 
             // The order that was waiting first sets the price.
-            int price = buy->id < sell->id ? buy->priceCents : sell->priceCents;
+            int price = buy->id < sell->id ? buy->price : sell->price;
             int shares = std::min(buy->quantity, sell->quantity);
             buy->quantity -= shares;
             sell->quantity -= shares;
 
             std::cout << "Trade: " << shares << " shares at " << price
-                      << " cents (buy " << buy->id
+                      << " (buy " << buy->id
                       << ", sell " << sell->id << ")\n";
 
             if (buy->quantity == 0) {
@@ -145,7 +145,7 @@ private:
     // Takes an order out of the index, its line, and an empty price level.
     void remove(Line::iterator order) {
         Levels& side = sideOf(*order);
-        auto level = side.find(order->priceCents);
+        auto level = side.find(order->price);
         index.erase(order->id);
         level->second.erase(order);
         if (level->second.empty()) {

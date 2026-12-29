@@ -107,7 +107,7 @@ void testDecodeAddOrder() {
     auto bytes = sampleAddOrder();
     auto order = decodeAddOrder(bytes.data(), bytes.size());
     check(order && order->id == 42 && order->side == 'B'
-              && order->priceCents == 10050 && order->quantity == 200,
+              && order->price == 1005000 && order->quantity == 200,
           "decodes an add order message");
 
     OrderBook book;
@@ -175,7 +175,7 @@ void testApplyMessages() {
     apply(makeMessage('U', {{42, 8}, {43, 8}, {500, 4}, {1006000, 4}}));
     check(book.quantityOf(42) == 0 && book.quantityOf(43) == 500,
           "replace message swaps the order");
-    book.add({50, 'S', 10060, 100});
+    book.add({50, 'S', 1006000, 100});
     check(book.quantityOf(43) == 400, "replaced order keeps its side");
 
     apply(makeMessage('D', {{43, 8}}));
@@ -201,6 +201,16 @@ void testBestPrices() {
           "finds the best buy and sell");
 }
 
+void testSubPennyPrices() {
+    OrderBook book;
+    auto buy = makeMessage('A', {{1, 8}, {'B', 1}, {100, 4}, {0, 8}, {5612, 4}});
+    auto sell = makeMessage('A', {{2, 8}, {'S', 1}, {100, 4}, {0, 8}, {5618, 4}});
+    applyMessage(book, buy.data(), buy.size());
+    applyMessage(book, sell.data(), sell.size());
+    check(book.bestBuy() == 5612 && book.bestSell() == 5618,
+          "keeps fractions of a cent");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -217,6 +227,7 @@ int main() {
     testFeedMode();
     testApplyMessages();
     testBestPrices();
+    testSubPennyPrices();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;

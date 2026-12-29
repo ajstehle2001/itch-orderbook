@@ -18,8 +18,8 @@ inline int readShares(const unsigned char* bytes) {
     return static_cast<int>(readNumber(bytes, 4));
 }
 
-inline int readCents(const unsigned char* bytes) {
-    return static_cast<int>(readNumber(bytes, 4) / 100);
+inline int readPrice(const unsigned char* bytes) {
+    return static_cast<int>(readNumber(bytes, 4));
 }
 
 // Turns an Add Order message into an Order, or nothing if it isn't one.
@@ -32,7 +32,7 @@ inline std::optional<Order> decodeAddOrder(const unsigned char* bytes,
         return std::nullopt;
     }
     return Order{readNumber(bytes + 11, 8), static_cast<char>(bytes[19]),
-                 readCents(bytes + 32), readShares(bytes + 20)};
+                 readPrice(bytes + 32), readShares(bytes + 20)};
 }
 
 enum class Result { applied, ignored, failed };
@@ -71,7 +71,7 @@ inline Result applyMessage(OrderBook& book, const unsigned char* bytes,
             ok = length == 35
               && book.replace(readNumber(bytes + 11, 8),
                               readNumber(bytes + 19, 8),
-                              readShares(bytes + 27), readCents(bytes + 31));
+                              readShares(bytes + 27), readPrice(bytes + 31));
             break;
         default:
             return Result::ignored;    // doesn't change the book
