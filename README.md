@@ -31,6 +31,29 @@ checked after every applied update.
 - **Negative quantities.** An order for -100 shares added shares to the
   other side. Bad quantities and duplicate ids are now rejected.
 
+## Independent check
+
+The best buy and sell were compared with
+[itch-book](https://github.com/groovg/itch-book), a separate project by
+another developer, over the same full day:
+
+| | This project | itch-book |
+|---|---|---|
+| Messages | 28,734,686 | 28,734,686 |
+| Best-price changes | 19,147,879 | 19,147,879 |
+| Rows that differ | 0 | 0 |
+
+Each row holds the price, shares and order count on both sides, across
+7,497 stocks. To repeat it, with the day file in the current folder:
+
+```
+g++ -std=c++20 -O2 bbo.cpp -o bbo
+gunzip -c 20190730.BX_ITCH_50.gz | ./bbo > ours.bin
+docker build -t itch-compare verify
+docker run --rm --network none -v "$PWD:/in:ro" itch-compare \
+  python /in/verify/compare.py /in/20190730.BX_ITCH_50.gz /in/ours.bin
+```
+
 ## Design
 
 - Each side is a sorted `std::map` of price levels.
@@ -65,7 +88,7 @@ not included here.
 ## Limits
 
 - Checked on one day from one exchange.
-- Not compared with an independently rebuilt book.
+- The independent check covers the best buy and sell, not deeper prices.
 - Reads saved files, not a live feed.
 - Single-threaded, and not tuned for low latency.
 
