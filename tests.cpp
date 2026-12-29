@@ -12,47 +12,47 @@ void check(bool passed, const std::string& name) {
 }
 
 void testPartialFill() {
-    std::vector<Order> orders;
-    addOrder(orders, {1, 'S', 10090, 300});
-    addOrder(orders, {2, 'B', 10095, 100});
-    check(orders[0].quantity == 200 && orders[1].quantity == 0,
+    OrderBook book;
+    book.add({1, 'S', 10090, 300});
+    book.add({2, 'B', 10095, 100});
+    check(book.quantityOf(1) == 200 && book.quantityOf(2) == 0,
           "partial fill");
 }
 
 void testNoTrade() {
-    std::vector<Order> orders;
-    addOrder(orders, {1, 'S', 10090, 100});
-    addOrder(orders, {2, 'B', 10080, 100});
-    check(orders[0].quantity == 100 && orders[1].quantity == 100,
+    OrderBook book;
+    book.add({1, 'S', 10090, 100});
+    book.add({2, 'B', 10080, 100});
+    check(book.quantityOf(1) == 100 && book.quantityOf(2) == 100,
           "no trade when prices don't meet");
 }
 
 void testTimePriority() {
-    std::vector<Order> orders;
-    addOrder(orders, {1, 'B', 10075, 100});
-    addOrder(orders, {2, 'B', 10075, 100});
-    addOrder(orders, {3, 'S', 10075, 100});
-    check(orders[0].quantity == 0 && orders[1].quantity == 100,
+    OrderBook book;
+    book.add({1, 'B', 10075, 100});
+    book.add({2, 'B', 10075, 100});
+    book.add({3, 'S', 10075, 100});
+    check(book.quantityOf(1) == 0 && book.quantityOf(2) == 100,
           "earlier buyer trades first");
 }
 
 void testSellPriority() {
-    std::vector<Order> orders;
-    addOrder(orders, {1, 'S', 10075, 100});
-    addOrder(orders, {2, 'S', 10075, 100});
-    addOrder(orders, {3, 'B', 10075, 100});
-    check(orders[0].quantity == 0 && orders[1].quantity == 100,
+    OrderBook book;
+    book.add({1, 'S', 10075, 100});
+    book.add({2, 'S', 10075, 100});
+    book.add({3, 'B', 10075, 100});
+    check(book.quantityOf(1) == 0 && book.quantityOf(2) == 100,
           "earlier seller trades first");
 }
 
 void testCancel() {
-    std::vector<Order> orders;
-    addOrder(orders, {1, 'S', 10090, 100});
-    bool cancelled = cancelOrder(orders, 1);
-    addOrder(orders, {2, 'B', 10090, 100});
-    check(cancelled && orders[1].quantity == 100,
+    OrderBook book;
+    book.add({1, 'S', 10090, 100});
+    bool cancelled = book.cancel(1);
+    book.add({2, 'B', 10090, 100});
+    check(cancelled && book.quantityOf(2) == 100,
           "cancelled order can't trade");
-    check(!cancelOrder(orders, 99), "cancelling an unknown order fails");
+    check(!book.cancel(99), "cancelling an unknown order fails");
 }
 
 int main() {

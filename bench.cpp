@@ -4,14 +4,14 @@
 
 // Adds `count` orders that never trade, and returns the time in milliseconds.
 double timeOrders(int count) {
-    std::vector<Order> orders;
+    OrderBook book;
     auto start = std::chrono::steady_clock::now();
 
     for (int i = 0; i < count; ++i) {
         if (i % 2 == 0) {
-            addOrder(orders, {i, 'B', 9000 + i % 500, 100});
+            book.add({i, 'B', 9000 + i % 500, 100});
         } else {
-            addOrder(orders, {i, 'S', 10000 + i % 500, 100});
+            book.add({i, 'S', 10000 + i % 500, 100});
         }
     }
 
