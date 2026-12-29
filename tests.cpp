@@ -126,6 +126,21 @@ void testDecodeBadMessages() {
           "wrong message type is rejected");
 }
 
+void testFeedMode() {
+    OrderBook book;
+    book.insert({1, 'S', 10090, 300});
+    book.insert({2, 'B', 10095, 100});
+    check(book.quantityOf(1) == 300 && book.quantityOf(2) == 100,
+          "insert does not match orders");
+
+    book.reduce(1, 100);
+    check(book.quantityOf(1) == 200, "reduce takes shares off");
+    check(!book.reduce(1, 500), "can't reduce by more than is left");
+
+    book.reduce(1, 200);
+    check(!book.cancel(1), "order is gone once reduced to zero");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -139,6 +154,7 @@ int main() {
     testLargeId();
     testDecodeAddOrder();
     testDecodeBadMessages();
+    testFeedMode();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;

@@ -19,17 +19,39 @@ struct Order {
 
 class OrderBook {
 public:
+    // Exchange mode: places an order, then makes any trades it allows.
     void add(const Order& order) {
+        if (insert(order)) {
+            match();
+        }
+    }
+
+    // Feed mode: places an order without matching. False if rejected.
+    bool insert(const Order& order) {
         if (order.quantity <= 0) {
-            return;    // nothing to buy or sell
+            return false;    // nothing to buy or sell
         }
         if (index.contains(order.id)) {
-            return;    // this id is already in the book
+            return false;    // this id is already in the book
         }
         Line& line = sideOf(order)[order.priceCents];
         line.push_back(order);    // back of the line
         index[order.id] = std::prev(line.end());
-        match();
+        return true;
+    }
+
+    // Feed mode: takes shares off an order after a trade or part-cancel.
+    bool reduce(OrderId id, int shares) {
+        auto found = index.find(id);
+        if (found == index.end() || shares <= 0
+            || shares > found->second->quantity) {
+            return false;
+        }
+        found->second->quantity -= shares;
+        if (found->second->quantity == 0) {
+            remove(found->second);
+        }
+        return true;
     }
 
     bool cancel(OrderId id) {
