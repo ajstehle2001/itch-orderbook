@@ -1,6 +1,8 @@
+#include "itch.hpp"
 #include "orderbook.hpp"
 
 #include <string>
+#include <vector>
 
 int failures = 0;
 
@@ -94,6 +96,36 @@ void testLargeId() {
     check(book.quantityOf(5000000000) == 200, "ids over 2.1 billion work");
 }
 
+std::vector<unsigned char> sampleAddOrder() {
+    return {'A', 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,          // header
+            0, 0, 0, 0, 0, 0, 0, 42, 'B', 0, 0, 0, 200, // id, side, shares
+            'A', 'A', 'P', 'L', ' ', ' ', ' ', ' ',     // symbol
+            0, 15, 85, 200};                            // price
+}
+
+void testDecodeAddOrder() {
+    auto bytes = sampleAddOrder();
+    auto order = decodeAddOrder(bytes.data(), bytes.size());
+    check(order && order->id == 42 && order->side == 'B'
+              && order->priceCents == 10050 && order->quantity == 200,
+          "decodes an add order message");
+
+    OrderBook book;
+    if (order) {
+        book.add(*order);
+    }
+    check(book.quantityOf(42) == 200, "decoded order goes into the book");
+}
+
+void testDecodeBadMessages() {
+    auto bytes = sampleAddOrder();
+    check(!decodeAddOrder(bytes.data(), 20), "cut-off message is rejected");
+    check(!decodeAddOrder(bytes.data(), 0), "empty message is rejected");
+    bytes[0] = 'X';
+    check(!decodeAddOrder(bytes.data(), bytes.size()),
+          "wrong message type is rejected");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -105,6 +137,8 @@ int main() {
     testNegativeQuantity();
     testDuplicateId();
     testLargeId();
+    testDecodeAddOrder();
+    testDecodeBadMessages();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;
