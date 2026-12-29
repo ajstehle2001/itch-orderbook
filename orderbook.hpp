@@ -7,6 +7,7 @@
 #include <list>
 #include <map>
 #include <unordered_map>
+#include <vector>
 
 using OrderId = std::uint64_t;    // Nasdaq ids are 8 bytes
 
@@ -88,6 +89,40 @@ public:
     // Lowest sell price, or 0 if there are no sellers.
     int bestSell() const {
         return sells.empty() ? 0 : sells.begin()->first;
+    }
+
+    // Gap between best sell and best buy, or 0 if either side is empty.
+    int spread() const {
+        if (buys.empty() || sells.empty()) {
+            return 0;
+        }
+        return bestSell() - bestBuy();
+    }
+
+    struct Level {
+        int price;
+        long long shares;
+        std::size_t orders;
+    };
+
+    // The best `count` price levels on one side, best price first.
+    std::vector<Level> topLevels(char side, std::size_t count) const {
+        std::vector<Level> result;
+        auto collect = [&](auto level, auto end) {
+            for (; level != end && result.size() < count; ++level) {
+                long long shares = 0;
+                for (const Order& order : level->second) {
+                    shares += order.quantity;
+                }
+                result.push_back({level->first, shares, level->second.size()});
+            }
+        };
+        if (side == 'B') {
+            collect(buys.rbegin(), buys.rend());
+        } else {
+            collect(sells.begin(), sells.end());
+        }
+        return result;
     }
 
     // Prints open orders, highest price first.

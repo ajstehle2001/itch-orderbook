@@ -211,6 +211,27 @@ void testSubPennyPrices() {
           "keeps fractions of a cent");
 }
 
+void testSpread() {
+    OrderBook book;
+    check(book.spread() == 0, "spread is 0 for an empty book");
+    book.insert({1, 'B', 1007500, 100});
+    check(book.spread() == 0, "spread is 0 with only buyers");
+    book.insert({2, 'S', 1009000, 100});
+    check(book.spread() == 1500, "spread is best sell minus best buy");
+}
+
+void testTopLevels() {
+    OrderBook book;
+    book.insert({1, 'B', 100, 10});
+    book.insert({2, 'B', 300, 20});
+    book.insert({3, 'B', 300, 5});
+    book.insert({4, 'B', 200, 40});
+    auto top = book.topLevels('B', 2);
+    check(top.size() == 2 && top[0].price == 300 && top[0].shares == 25
+              && top[0].orders == 2 && top[1].price == 200,
+          "top levels are best first and add up shares");
+}
+
 int main() {
     testPartialFill();
     testNoTrade();
@@ -228,6 +249,8 @@ int main() {
     testApplyMessages();
     testBestPrices();
     testSubPennyPrices();
+    testSpread();
+    testTopLevels();
 
     std::cout << failures << " failed\n";
     return failures == 0 ? 0 : 1;
